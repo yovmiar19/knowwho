@@ -35,9 +35,9 @@ export function keywordsFrom(text, max = 5) {
   return out;
 }
 
-async function jiraGet(path) {
+async function jiraGet(routePath) {
   try {
-    const res = await api.asUser().requestJira(route`${path}`);
+    const res = await api.asUser().requestJira(routePath);
     if (!res.ok) return { ok: false, status: res.status };
     return { ok: true, data: await res.json() };
   } catch (e) {
@@ -45,9 +45,9 @@ async function jiraGet(path) {
   }
 }
 
-async function jiraPost(path, body) {
+async function jiraPost(routePath, body) {
   try {
-    const res = await api.asUser().requestJira(route`${path}`, {
+    const res = await api.asUser().requestJira(routePath, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
@@ -59,9 +59,9 @@ async function jiraPost(path, body) {
   }
 }
 
-async function confluenceGet(path) {
+async function confluenceGet(routePath) {
   try {
-    const res = await api.asUser().requestConfluence(route`${path}`);
+    const res = await api.asUser().requestConfluence(routePath);
     if (!res.ok) return { ok: false, status: res.status };
     return { ok: true, data: await res.json() };
   } catch (e) {
@@ -73,7 +73,7 @@ async function confluenceGet(path) {
 
 export async function getIssue(key) {
   const r = await jiraGet(
-    `/rest/api/3/issue/${encodeURIComponent(key)}?fields=summary,description,components,labels,project,assignee,reporter,status,issuetype`
+    route`/rest/api/3/issue/${key}?fields=summary,description,components,labels,project,assignee,reporter,status,issuetype`
   );
   if (!r.ok) return { ok: false, error: r.status === 404 ? `${key} does not exist or you cannot see it.` : `Could not read ${key} (${r.status || r.error}).` };
   const f = r.data.fields || {};
@@ -106,7 +106,7 @@ export async function searchSimilarIssues({ projectKey, keywords, component, max
   if (kw.length > 0) clauses.push(`text ~ "${kw.join(" ")}"`);
   clauses.push("statusCategory = Done");
   const jql = clauses.join(" AND ") + " ORDER BY updated DESC";
-  const r = await jiraPost("/rest/api/3/search", {
+  const r = await jiraPost(route`/rest/api/3/search`, {
     jql,
     maxResults,
     fields: ["summary", "assignee", "status"],
@@ -125,7 +125,7 @@ export async function searchSimilarIssues({ projectKey, keywords, component, max
 }
 
 export async function getComponent(componentId) {
-  const r = await jiraGet(`/rest/api/3/component/${encodeURIComponent(componentId)}`);
+  const r = await jiraGet(route`/rest/api/3/component/${componentId}`);
   if (!r.ok) return { ok: false, error: `component lookup failed (${r.status || r.error})` };
   return {
     ok: true,
@@ -140,7 +140,7 @@ export async function getComponent(componentId) {
 // Open (not Done) work items assigned to a person. Returns { ok, openCount, openItems }.
 export async function getOpenWorkload(accountId) {
   const jql = `assignee = "${accountId}" AND statusCategory != Done ORDER BY updated DESC`;
-  const r = await jiraPost("/rest/api/3/search", { jql, maxResults: 25, fields: ["summary", "status"] });
+  const r = await jiraPost(route`/rest/api/3/search`, { jql, maxResults: 25, fields: ["summary", "status"] });
   if (!r.ok) return { ok: false, error: `workload lookup failed (${r.status || r.error})` };
   return {
     ok: true,
@@ -154,7 +154,7 @@ export async function getOpenWorkload(accountId) {
 }
 
 export async function findPerson(text) {
-  const r = await jiraGet(`/rest/api/3/user/search?query=${encodeURIComponent(text)}&maxResults=5`);
+  const r = await jiraGet(route`/rest/api/3/user/search?query=${text}&maxResults=5`);
   if (!r.ok) return { error: `user search failed (${r.status})` };
   const users = (r.data || []).filter((u) => u.accountType === "atlassian" && u.active);
   if (users.length === 0) return { error: `no active person matches "${text}"` };
@@ -165,13 +165,13 @@ export async function findPerson(text) {
 }
 
 export async function personName(accountId) {
-  const r = await jiraGet(`/rest/api/3/user?accountId=${encodeURIComponent(accountId)}`);
+  const r = await jiraGet(route`/rest/api/3/user?accountId=${accountId}`);
   return r.ok ? r.data.displayName : accountId;
 }
 
 export async function assignIssue(key, accountId) {
   try {
-    const res = await api.asUser().requestJira(route`/rest/api/3/issue/${encodeURIComponent(key)}`, {
+    const res = await api.asUser().requestJira(route`/rest/api/3/issue/${key}`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ fields: { assignee: { accountId } } }),
@@ -191,7 +191,7 @@ export async function searchConfluencePages(keywords, maxResults = 5) {
   if (kw.length === 0) return { ok: true, pages: [] };
   const cql = `text ~ "${kw.join(" ")}"`;
   const r = await confluenceGet(
-    `/rest/api/content/search?cql=${encodeURIComponent(cql)}&limit=${maxResults}`
+    route`/rest/api/content/search?cql=${cql}&limit=${maxResults}`
   );
   if (!r.ok) return { ok: false, error: `page search failed (${r.status || r.error})` };
   const pages = (r.data.results || []).map((p) => ({
@@ -204,7 +204,7 @@ export async function searchConfluencePages(keywords, maxResults = 5) {
 
 // Authorship for a page from REST: creator + latest version author.
 export async function getPageAuthorsRest(pageId) {
-  const r = await confluenceGet(`/rest/api/content/${encodeURIComponent(pageId)}?expand=history,version`);
+  const r = await confluenceGet(route`/rest/api/content/${pageId}?expand=history,version`);
   if (!r.ok) return { ok: false, error: `page lookup failed (${r.status || r.error})` };
   const authors = new Map();
   const add = (u, role) => {
