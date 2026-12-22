@@ -63,6 +63,11 @@ async function gatherSignals({ issue, askerAccountId, cloudId, notes }) {
   const keywords = keywordsFrom(`${issue.summary} ${issue.text}`);
   const component = issue.components?.[0] || null;
 
+  // 0. People already on this issue always have context, so the panel
+  // never renders an empty ranking on a fresh site.
+  if (issue.assignee) addCandidate(candidates, issue.assignee.accountId, issue.assignee.name, { recent: true });
+  if (issue.reporter) addCandidate(candidates, issue.reporter.accountId, issue.reporter.name, { recent: true });
+
   // 1. Past resolvers of similar issues (REST — the reliable path).
   const similar = await searchSimilarIssues({
     projectKey: issue.projectKey,
