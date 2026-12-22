@@ -10,7 +10,11 @@
 // prompt tells the agent to report that part as possibly incomplete instead
 // of saying there is nobody.
 
-import Resolver from "@forge/resolver";
+import ResolverModule from "@forge/resolver";
+
+// Forge bundler interop: the CJS default can arrive wrapped in a namespace
+// object ("out_namespaceObject is not a constructor" at runtime), so unwrap.
+const Resolver = ResolverModule?.default || ResolverModule;
 import { twg, twgAll, Q, userAri, workItemAri, pageAri } from "./twg.js";
 import {
   keywordsFrom,
