@@ -106,7 +106,7 @@ export async function searchSimilarIssues({ projectKey, keywords, component, max
   if (kw.length > 0) clauses.push(`text ~ "${kw.join(" ")}"`);
   clauses.push("statusCategory = Done");
   const jql = clauses.join(" AND ") + " ORDER BY updated DESC";
-  const r = await jiraPost(route`/rest/api/3/search`, {
+  const r = await jiraPost(route`/rest/api/3/search/jql`, {
     jql,
     maxResults,
     fields: ["summary", "assignee", "status"],
@@ -140,7 +140,7 @@ export async function getComponent(componentId) {
 // Open (not Done) work items assigned to a person. Returns { ok, openCount, openItems }.
 export async function getOpenWorkload(accountId) {
   const jql = `assignee = "${accountId}" AND statusCategory != Done ORDER BY updated DESC`;
-  const r = await jiraPost(route`/rest/api/3/search`, { jql, maxResults: 25, fields: ["summary", "status"] });
+  const r = await jiraPost(route`/rest/api/3/search/jql`, { jql, maxResults: 25, fields: ["summary", "status"] });
   if (!r.ok) return { ok: false, error: `workload lookup failed (${r.status || r.error})` };
   return {
     ok: true,
