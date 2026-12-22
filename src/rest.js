@@ -101,7 +101,7 @@ export async function getIssue(key) {
 export async function searchSimilarIssues({ projectKey, keywords, component, maxResults = 20 }) {
   const clauses = [];
   if (projectKey) clauses.push(`project = "${projectKey}"`);
-  if (component) clauses.push(`component = "${component.replace(/"/g, "")}"`);
+  if (component) clauses.push(`component = "${String(component).replace(/"/g, "")}"`);
   const kw = (keywords || []).slice(0, 3);
   if (kw.length > 0) clauses.push(`text ~ "${kw.join(" ")}"`);
   clauses.push("statusCategory = Done");

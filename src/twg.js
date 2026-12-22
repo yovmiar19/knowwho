@@ -37,6 +37,7 @@ export const pageAri = (cloudId, pageId) => `ari:cloud:confluence:${cloudId}:pag
 // One GraphQL call as the user, with up to 3 retries on transient errors.
 // Answers { ok, data, error, ms } and never throws.
 export async function twg(opName, query, variables) {
+  if (!query) return { ok: false, error: `missing query ${opName}` };
   const operationName = `${OP_PREFIX}${opName}`;
   const text = query.replace("query OP", `query ${operationName}`);
   const t0 = Date.now();
